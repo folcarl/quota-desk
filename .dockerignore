@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!service/
+!service/*.py
+!service/*.sql
+!tests/
+!tests/*.py
+!docs/
+!docs/openapi.json
