@@ -12,6 +12,7 @@ import jwt
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict
 
@@ -115,3 +116,8 @@ async def cancel_booking(booking_id: UUID, station: Station):
 async def get_ledger(station: Station):
     async with app.state.pool.acquire() as con:
         return await ledger.summary(con, station)
+
+
+STATIC = ROOT.parent / "static"
+if STATIC.is_dir():
+    app.mount("/", StaticFiles(directory=STATIC, html=True), name="workspace")

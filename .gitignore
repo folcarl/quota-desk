@@ -6,3 +6,5 @@ __pycache__/
 *.pem
 .idea/
 .vscode/
+web/node_modules/
+static/

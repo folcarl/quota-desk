@@ -7,3 +7,10 @@
 !tests/*.py
 !docs/
 !docs/openapi.json
+!web/
+!web/package*.json
+!web/build.mjs
+!web/index.html
+!web/src/
+!web/src/*.css
+!web/src/*.jsx

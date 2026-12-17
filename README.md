@@ -2,17 +2,22 @@
 
 **50 simultaneous clients. Five interview places. Five bookings.** A small FastAPI + PostgreSQL 16 demo of contention, retry and cancellation. See the [HTTP tests](tests/test_quota.py), [transaction code](service/ledger.py) and [OpenAPI contract](docs/openapi.json).
 
+![50 人预约，5 个成功，名额用完](docs/booked.jpg)
+
 ## 试跑
 
-用 Docker Compose v2 在项目根目录执行。第一行运行全部测试，第二行启动交互文档，第三行用于结束演示。
+在项目根目录使用 Docker Compose v2。第一行运行全部测试，第二行启动预约工作台和 API。
 
 ```sh
 docker compose --profile test run --rm --build checks
 docker compose up --build -d api
-docker compose down
 ```
 
-在第二行后打开 [Swagger UI](http://127.0.0.1:8091/docs)。先调用 `POST /api/v1/demo/fixtures`。返回一个测试站点、80 位候选人和仅对该站点有效的十分钟令牌。将令牌填入 Authorize，选取一位候选人，在 `POST /api/v1/bookings` 中提交站点 ID、候选人 ID 和新生成的请求 UUID。用同一请求重试，再看 `GET /api/v1/demo/ledger`。成功预约一次，名额只扣一次。用返回的预约 ID 调用取消接口，余额恢复。
+打开 [面试工作台](http://127.0.0.1:8091/)，提交 50 人预约。点页面选中的成功记录取消预约，余额应从 0 变为 1。点「确认补位」，余额回到 0。右上切换模拟账号，水印中的姓名和工号应跟着变化，日期按北京时间显示。界面批量发请求，严格的 50 客户端同步起跑由 Python 测试执行。
+
+[切换账号和补位后截图](docs/refill.jpg)中，C01 取消，C03 补位，6 条创建事件减去 1 条取消事件，恰好有 5 个有效预约。实际成功编号取决于请求顺序。
+
+也可用 [Swagger UI](http://127.0.0.1:8091/docs)。先调用 `POST /api/v1/demo/fixtures`。返回一个测试站点、80 位候选人和仅对该站点有效的十分钟令牌。将令牌填入 Authorize，选取一位候选人，在 `POST /api/v1/bookings` 中提交站点 ID、候选人 ID 和新生成的请求 UUID。用同一请求重试，再看 `GET /api/v1/demo/ledger`。成功预约一次，名额只扣一次。用返回的预约 ID 调用取消接口，余额恢复。试跑结束后执行 `docker compose down`。
 
 ## 为什么只占五个位置
 
@@ -27,6 +32,8 @@ docker compose down
 | 越站请求、缺少令牌、无关字段 | 拒绝写入，错误体只含 code 与 message |
 | 让 outbox 拒绝写入 | 名额扣减和预约均回滚 |
 | OpenAPI 对照 | 运行时与仓库快照相同 |
+
+界面用 React 18 和 Ant Design 5，使用 Node 24 在 `web` 运行 `npm ci --ignore-scripts` 和 `npm run build` 后由 FastAPI 提供静态文件。Compose 构建时已包含这些步骤。
 
 本地用 CPython 3.12.13、PostgreSQL 16.16 和真实回环 HTTP 运行 7 项测试。测试通过客户端屏障同时放行请求，数据库连接池上限为 16。该检查验证并发下的结果，不测吞吐上限。
 
